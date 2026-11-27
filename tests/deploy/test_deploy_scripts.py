@@ -292,6 +292,23 @@ def test_xray_creates_hook_when_missing(tmp_path):
 
 
 @needs_bash
+def test_xray_hook_backup_stays_outside_hook_dir_and_is_not_executable(tmp_path):
+    """certbot запускает все исполняемые файлы из папки deploy-хуков: копия там перезапускала Xray по нескольку раз
+    подряд, systemd упирался в лимит запусков и служба оставалась выключенной."""
+    e, config, hook, _ = xray_env(tmp_path)
+    hook.chmod(0o755)
+    original = hook.read_text(encoding="utf-8")
+    r = run(["bash", XRAY, DOMAIN], e)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert [p.name for p in hook.parent.iterdir()] == [hook.name]
+    assert os.access(hook, os.X_OK), "сам хук остаётся исполняемым"
+    [backup] = config.parent.glob(f"{hook.name}.bak-*")
+    assert backup.read_text(encoding="utf-8") == original
+    assert backup.stat().st_mode & 0o111 == 0
+    assert str(backup) in r.stdout
+
+
+@needs_bash
 def test_xray_rolls_back_when_service_fails(tmp_path):
     e, config, _, _ = xray_env(tmp_path)
     original = config.read_text(encoding="utf-8")

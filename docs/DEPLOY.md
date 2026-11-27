@@ -60,7 +60,7 @@
    sudo /var/www/rabota/scripts/xray-cert-add.sh xn----7sbadrg9awfdp1a2d.xn--p1ai
    ```
 
-   `xray-cert-add.sh` копирует сертификат в `/usr/local/etc/xray/certs/`, сохраняет `config.json.bak-<время>` рядом с конфигурацией, добавляет пару файлов в `certificates` нужного inbound (тег по умолчанию `vless-tcp`, меняется переменной `XRAY_INBOUND_TAG`), проверяет JSON и `xray -test`, добавляет блок в deploy-хук certbot `/etc/letsencrypt/renewal-hooks/deploy/xray-certs.sh` (перед перезапуском Xray) и перезапускает `xray`. Если проверка или перезапуск не удались, возвращается прежний `config.json`. Повторный запуск ничего не дублирует. Продление проверить: `sudo certbot renew --dry-run`.
+   `xray-cert-add.sh` копирует сертификат в `/usr/local/etc/xray/certs/`, сохраняет `config.json.bak-<время>` рядом с конфигурацией, добавляет пару файлов в `certificates` нужного inbound (тег по умолчанию `vless-tcp`, меняется переменной `XRAY_INBOUND_TAG`), проверяет JSON и `xray -test`, добавляет блок в deploy-хук certbot `/etc/letsencrypt/renewal-hooks/deploy/xray-certs.sh` (перед перезапуском Xray; прежний хук сохраняется неисполняемой копией рядом с конфигурацией Xray) и перезапускает `xray`. Других файлов в `renewal-hooks/deploy/`, включая копии `.bak`, держать нельзя: certbot запускает все исполняемые. Если проверка или перезапуск не удались, возвращается прежний `config.json`. Повторный запуск ничего не дублирует. Продление проверить: `sudo certbot renew --dry-run`.
 5. Перезапуск и первый администратор:
 
    ```bash

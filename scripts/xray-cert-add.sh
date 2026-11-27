@@ -8,7 +8,8 @@
 #   2. кладёт рядом с config.json резервную копию config.json.bak-<время>;
 #   3. добавляет пару файлов в список certificates нужного inbound (по тегу, по умолчанию vless-tcp);
 #   4. проверяет JSON и конфигурацию командой xray -test;
-#   5. добавляет блок в deploy-хук certbot, чтобы продлённый сертификат копировался автоматически;
+#   5. добавляет блок в deploy-хук certbot, чтобы продлённый сертификат копировался автоматически
+#      (прежний хук сохраняется рядом с config.json, а не в папке хуков: там certbot запустил бы и копию);
 #   6. перезапускает xray. Если проверка или перезапуск не удались, возвращает прежний config.json.
 #
 # Параметры по умолчанию можно менять переменными окружения:
@@ -110,7 +111,10 @@ install_hook() {
     log "создан хук certbot: $HOOK"
     return 0
   fi
-  cp -p "$HOOK" "$HOOK.bak-$stamp"
+  # Копию нельзя оставлять в папке хуков: certbot запускает там все исполняемые файлы, Xray перезапускается
+  # несколько раз подряд, systemd упирается в лимит запусков и служба остаётся выключенной.
+  hook_backup="$(dirname "$CONFIG")/$(basename "$HOOK").bak-$stamp"
+  install -m 644 "$HOOK" "$hook_backup"
   hook_block > "$new.hook"
   # блок идёт перед последним перезапуском xray; если перезапуска в хуке нет, в конец
   "$PYTHON" - "$HOOK" "$new.hook" <<'PY'
@@ -131,7 +135,7 @@ else:
 open(path, "w", encoding="utf-8").write("".join(lines))
 PY
   rm -f "$new.hook"
-  log "блок для $domain добавлен в $HOOK (резервная копия $HOOK.bak-$stamp)"
+  log "блок для $domain добавлен в $HOOK (резервная копия $hook_backup)"
 }
 
 if [ "$dry" -eq 1 ]; then
