@@ -51,6 +51,27 @@ def test_submitted_vacancy_waits_in_queue_then_goes_live(env, admin):
     assert "Кофейня Уют" in env.client.get("/admin/audit").text or "vacancy.approve" in env.client.get("/admin/audit").text
 
 
+def test_approve_mails_author_once(env, admin):
+    vid = submit_vacancy(env)
+    before = len(env.mailer.outbox)
+    r = apost(env, f"/admin/vacancies/{vid}/approve")
+    assert r.status_code == 303 and "approved_mailed" in r.headers["location"]
+    mail = env.mailer.last("boss@example.test")
+    assert mail and "опубликована" in mail.subject
+    assert "«Бариста»" in mail.body and f"/vacancy/{vid}" in mail.body and "/cabinet/vacancies" in mail.body
+    assert len(env.mailer.outbox) == before + 1
+    apost(env, f"/admin/vacancies/{vid}/approve")  # повторное нажатие: второго письма нет
+    assert len(env.mailer.outbox) == before + 1
+
+
+def test_approve_parsed_vacancy_mails_nobody(env, admin):
+    vid = add_vacancy(env, moderation_status="pending", contacts={"phones": ["+79490000000"], "email": "chan@example.test"})
+    before = len(env.mailer.outbox)
+    r = apost(env, f"/admin/vacancies/{vid}/approve")
+    assert r.status_code == 303 and "approved_mailed" not in r.headers["location"]
+    assert len(env.mailer.outbox) == before and env.mailer.last("chan@example.test") is None
+
+
 def test_pending_not_in_listing_or_sitemap(env, admin):
     vid = submit_vacancy(env)
     assert f"/vacancy/{vid}" not in env.client.get("/sitemap.xml").text

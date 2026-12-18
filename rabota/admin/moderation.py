@@ -10,6 +10,7 @@ import sqlite3
 from datetime import datetime
 from typing import Any
 
+from rabota.accounts.mailer import SITE_NAME, Mail
 from rabota.admin import audit, stoplist
 from rabota.admin.common import Page, clamp_page, clean_line, iso, now_utc
 from rabota.db import vacancy_row_to_dict
@@ -183,6 +184,29 @@ def notify_address(conn: sqlite3.Connection, vacancy_id: int) -> str:
         return str((json.loads(row["contacts"] or "{}")).get("email") or "")
     except ValueError:
         return ""
+
+
+def approval_mail(conn: sqlite3.Connection, vacancy_id: int, site_url: str) -> Mail | None:
+    """Письмо автору: вакансия прошла проверку и опубликована.
+
+    Только вакансиям, размещённым через аккаунт на сайте, и только на почту аккаунта: людям, чьи вакансии
+    собраны из каналов, сайт не пишет. None, если писать некому или вакансия не в выдаче."""
+    row = conn.execute(
+        "SELECT v.profession, v.title_raw, v.status, v.moderation_status, u.email"
+        " FROM vacancies v JOIN users u ON u.id = v.owner_user_id WHERE v.id=?",
+        (vacancy_id,),
+    ).fetchone()
+    if row is None or not row["email"] or (row["status"], row["moderation_status"]) != ("active", "approved"):
+        return None
+    title = " ".join(str(row["profession"] or row["title_raw"] or "Вакансия").split())[:80].capitalize()
+    body = (
+        f"Здравствуйте!\n\nВакансия «{title}» прошла проверку и опубликована на сайте {SITE_NAME}.\n\n"
+        f"Страница вакансии: {site_url}/vacancy/{vacancy_id}\n"
+        f"Отклики соискателей: {site_url}/responses\n"
+        f"Изменить или снять вакансию: {site_url}/cabinet/vacancies\n\n"
+        f"{SITE_NAME}\n{site_url}\n"
+    )
+    return Mail(str(row["email"]), f"Вакансия опубликована: {SITE_NAME}", body)
 
 
 def stoplist_match(conn: sqlite3.Connection, vacancy_id: int) -> stoplist.Match | None:

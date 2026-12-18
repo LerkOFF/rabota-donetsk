@@ -132,3 +132,9 @@ def test_stoplisted_flag(conn, pending):
     stoplist.add(conn, "phone", "+79490000000", actor=ADMIN)
     m = moderation.stoplist_match(conn, pending)
     assert m and m.kind == "phone"
+
+
+def test_approval_mail_needs_owner_and_publication(conn, pending):
+    assert moderation.approval_mail(conn, pending, "https://example.test") is None  # ещё на проверке
+    moderation.approve(conn, pending, ADMIN, NOW)
+    assert moderation.approval_mail(conn, pending, "https://example.test") is None  # нет аккаунта-владельца

@@ -59,6 +59,7 @@ DEFAULT_LIMITS: dict[str, tuple[int, int]] = {
 
 FLASH = {
     "approved": "Вакансия одобрена и опубликована.",
+    "approved_mailed": "Вакансия одобрена и опубликована, автору отправлено письмо.",
     "rejected": "Вакансия отклонена, автору отправлено письмо.",
     "rejected_nomail": "Вакансия отклонена. Письмо автору не отправлено: адрес не указан или почта недоступна.",
     "hidden": "Вакансия скрыта.",
@@ -402,9 +403,15 @@ async def vacancy_approve(request: Request, admin: Admin, vacancy_id: int) -> Re
 
     def work() -> Response:
         _exists(request, vacancy_id)
+        st = state_of(request)
         with dbc(request) as conn:
-            moderation.approve(conn, vacancy_id, admin, state_of(request).clock())
-        return see_other(next_url(form, "/admin/moderation"), "approved")
+            before = moderation.get(conn, vacancy_id)
+            moderation.approve(conn, vacancy_id, admin, st.clock())
+            # Письмо только при первом одобрении: повторное нажатие по уже одобренной вакансии автору не пишет.
+            mail = None if before and before["moderation_status"] == "approved" else (
+                moderation.approval_mail(conn, vacancy_id, st.site_url))
+        sent = mail is not None and send_safely(request.app.state.accounts.mailer, mail)
+        return see_other(next_url(form, "/admin/moderation"), "approved_mailed" if sent else "approved")
 
     return await run_in_threadpool(work)
 
