@@ -9,12 +9,14 @@ import re
 import secrets
 import sqlite3
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from rabota import clock
 from rabota.accounts import codes, passwords, tokens
 from rabota.accounts.tokens import iso
+from rabota.clock import now as site_now
 from rabota.db import connect
 
 ROLES = ("job_seeker", "employer")
@@ -37,6 +39,7 @@ def open_db(db_path: Path | str) -> sqlite3.Connection:
     """Соединение на один запрос: строки как словари, каскадное удаление включено."""
     conn = sqlite3.connect(str(db_path), timeout=10)
     conn.row_factory = sqlite3.Row
+    clock.register(conn)
     conn.execute("PRAGMA foreign_keys=ON")
     return conn
 
@@ -474,7 +477,7 @@ def set_blocked(conn: sqlite3.Connection, user_id: int, blocked: bool) -> None:
 def create_admin(conn: sqlite3.Connection, email: str, password: str, now: datetime | None = None) -> int:
     """Создать администратора (почта подтверждена сразу). Если такая почта есть, аккаунт становится администратором
     с новым паролем. Возвращает id. ValueError с понятным текстом при плохой почте или слабом пароле."""
-    now = now or datetime.now(UTC)
+    now = now or site_now()
     email = normalize_email(email)
     if not valid_email(email):
         raise ValueError("Некорректный адрес почты.")

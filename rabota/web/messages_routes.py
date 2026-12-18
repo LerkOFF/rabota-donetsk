@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import UTC, datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, FastAPI, Request
@@ -26,6 +26,7 @@ from rabota.accounts.deps import (
 )
 from rabota.accounts.forms import read_form
 from rabota.accounts.mailer import Mail, send_safely
+from rabota.clock import now as site_now
 from rabota.messaging import notify, rules
 from rabota.messaging import service as msg
 from rabota.messaging.rules import MessagingError, NotFound
@@ -675,7 +676,7 @@ def apply_box(db_path: Any, vacancy_id: int, user: dict[str, Any] | None) -> dic
     if not state:
         conn = service.open_db(db_path)
         try:
-            resumes = resume_service.apply_options(conn, user["id"], datetime.now(UTC))
+            resumes = resume_service.apply_options(conn, user["id"], site_now())
         finally:
             conn.close()
     return {"mode": "applied" if state else "seeker", "state": state, "phone": fmt.phone_pretty(phone) if phone else "",

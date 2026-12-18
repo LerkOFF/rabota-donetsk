@@ -13,9 +13,10 @@
 from __future__ import annotations
 
 import sqlite3
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
+from rabota.clock import now as site_now
 from rabota.lifecycle import is_stale, to_utc_iso
 
 # архивная вакансия, которую можно показывать на странице работодателя
@@ -27,7 +28,7 @@ ARCHIVE_PER_PAGE = 20
 
 
 def _now(now: datetime | None) -> datetime:
-    return now or datetime.now(UTC)
+    return now or site_now()
 
 
 def _cutoff(days: int, now: datetime | None) -> str:

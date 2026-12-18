@@ -188,14 +188,14 @@ def test_add_site_vacancy_premoderation(conn):
 
 def test_stale_vacancy_is_not_shown_even_if_active(tmp_path):
     """Вакансия без публикаций дольше срока жизни не показывается, даже если expire давно не запускали."""
-    from datetime import UTC, datetime, timedelta
+    from datetime import timedelta
 
     from rabota.db import connect
     from rabota.web import queries
 
     conn = connect(tmp_path / "t.db")
-    old = (datetime.now(UTC) - timedelta(days=40)).replace(microsecond=0).isoformat()
-    fresh = (datetime.now(UTC) - timedelta(days=2)).replace(microsecond=0).isoformat()
+    old = (NOW - timedelta(days=40)).replace(microsecond=0).isoformat()
+    fresh = (NOW - timedelta(days=2)).replace(microsecond=0).isoformat()
     for prof, seen in (("старая", old), ("свежая", fresh)):
         conn.execute(
             "INSERT INTO vacancies(profession, kind, status, last_seen_at, published_at) VALUES (?, 'vacancy', 'active', ?, ?)",

@@ -33,6 +33,7 @@ from typing import Any
 from urllib.parse import unquote, urlparse
 
 from rabota import config
+from rabota.clock import now as site_now
 from rabota.models import RawPost
 from rabota.realtime import state
 from rabota.realtime.ingest import Ingestor
@@ -350,7 +351,7 @@ class TelegramListener:
         *,
         client_factory: Callable[[TelegramSettings], Any] = make_client,
         sleep: Callable[[float], Awaitable[None]] | None = None,
-        now: Callable[[], datetime] = lambda: datetime.now(UTC),
+        now: Callable[[], datetime] = site_now,
         monotonic: Callable[[], float] = time.monotonic,
         rng: random.Random | None = None,
     ) -> None:

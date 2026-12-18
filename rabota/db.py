@@ -3,10 +3,11 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from rabota import clock
+from rabota.clock import now as site_now
 from rabota.config import DB_PATH
 from rabota.lifecycle import is_stale, to_utc_iso
 from rabota.models import RawPost, Vacancy
@@ -133,6 +134,7 @@ def connect(path: Path | str | None = None) -> sqlite3.Connection:
         p.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(p))
     conn.row_factory = sqlite3.Row
+    clock.register(conn)
     conn.executescript(SCHEMA)
     _migrate(conn)
     return conn
@@ -219,7 +221,7 @@ def save_vacancy(conn: sqlite3.Connection, v: Vacancy, *, check_quality: bool = 
     """Сохранить вакансию. check_quality=True (путь разбора постов): мусорное название уходит на проверку, см. pipeline.quality."""
     d = v.to_dict()
     # срок жизни идёт от последней публикации; старый пост сразу сохраняется скрытым
-    d["last_seen_at"] = to_utc_iso(d["last_seen_at"] or d["published_at"]) or datetime.now(UTC).replace(microsecond=0).isoformat()
+    d["last_seen_at"] = to_utc_iso(d["last_seen_at"] or d["published_at"]) or site_now().replace(microsecond=0).isoformat()
     if d["status"] == "active" and is_stale(d["last_seen_at"]):
         d["status"] = "expired"
     d["contacts"] = json.dumps(d["contacts"], ensure_ascii=False)
@@ -230,9 +232,10 @@ def save_vacancy(conn: sqlite3.Connection, v: Vacancy, *, check_quality: bool = 
     problem = vacancy_problem(d) if check_quality else None  # мусор вместо должности не публикуется: на проверку, причина в пометке
     if problem:
         d["suspicious"], d["status"] = 1, "hidden"
+    # created_at по часам сайта в том же виде, что CURRENT_TIMESTAMP (UTC, через пробел)
     cur = conn.execute(
-        f"INSERT INTO vacancies({','.join(_VAC_COLS)}) VALUES ({','.join('?' * len(_VAC_COLS))})",
-        [d[c] for c in _VAC_COLS],
+        f"INSERT INTO vacancies({','.join(_VAC_COLS)}, created_at) VALUES ({','.join('?' * len(_VAC_COLS))}, ?)",
+        [*(d[c] for c in _VAC_COLS), clock.sql_now().replace("T", " ")],
     )
     if problem:
         conn.execute(

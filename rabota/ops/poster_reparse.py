@@ -24,9 +24,9 @@ import json
 import logging
 import sqlite3
 from collections.abc import Callable
-from datetime import UTC, datetime
 from typing import Any
 
+from rabota.clock import now as site_now
 from rabota.models import RawPost
 from rabota.pipeline.quality import profession_problem
 from rabota.vision.extract import SHORT_TEXT_CHARS, ImageScan, scan_images
@@ -65,7 +65,7 @@ def urls_key(urls: list[str]) -> str:
 
 
 def _now() -> str:
-    return datetime.now(UTC).replace(microsecond=0).isoformat()
+    return site_now().replace(microsecond=0).isoformat()
 
 
 def set_state(conn: sqlite3.Connection, raw: RawPost, status: str, image_key: str = "", note: str = "") -> None:

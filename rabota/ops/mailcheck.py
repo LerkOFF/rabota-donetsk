@@ -11,7 +11,6 @@ import smtplib
 import ssl
 import sys
 from collections.abc import Mapping
-from datetime import UTC, datetime
 from email.message import EmailMessage
 
 from rabota import config
@@ -26,6 +25,7 @@ from rabota.accounts.mailer import (
     make_mailer,
     render_mail,
 )
+from rabota.clock import now as site_now
 
 SAMPLE_CODE = "000000"
 
@@ -103,7 +103,7 @@ def run(send_to: str | None = None, mailer: Mailer | None = None, out=None) -> i
     if send_to and code == 0:
         mailer = mailer or make_mailer()
         test = render_mail(
-            "mail_test", send_to, site_url=site_url, sent_at=datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
+            "mail_test", send_to, site_url=site_url, sent_at=site_now().strftime("%Y-%m-%d %H:%M UTC")
         )
         try:
             mailer.send(test)

@@ -9,7 +9,7 @@ from rabota.models import RawPost
 from rabota.web import queries
 from tests.admin.helpers import ADMIN, NOW, make_vac
 
-NOW_REAL = datetime.now(UTC)
+NOW_REAL = NOW  # часы сайта в тестах стоят на той же дате
 
 
 def fresh() -> str:

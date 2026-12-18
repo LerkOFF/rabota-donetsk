@@ -9,6 +9,7 @@ import pytest
 
 from rabota.web import salary
 from rabota.web import seo as seolib
+from rabota.web.content_routes import SALARY_PUBLISHED, _modified
 from tests.web.conftest import NOW
 from tests.web.test_seo import Page
 
@@ -160,7 +161,9 @@ def test_salary_page_ssr_json_ld_and_noindex_rules(client, add):
     types = [json.loads(x)["@type"] for x in page.ld]
     assert types == ["Article", "FAQPage", "BreadcrumbList"]
     article = json.loads(page.ld[0])
-    assert article["author"]["@type"] == "Organization" and article["dateModified"] == NOW.date().isoformat()
+    # часы теста стоят раньше запуска раздела, поэтому дата изменения не уходит раньше даты публикации
+    assert article["author"]["@type"] == "Organization" and article["dateModified"] == SALARY_PUBLISHED
+    assert article["datePublished"] <= article["dateModified"]
     assert 'class="faq__item"' in r.text  # вопросы и ответы видны на странице, а не только в разметке
     assert "32\xa0500" in r.text or "33\xa0000" in r.text  # медиана посчитана и показана в HTML
 
@@ -214,3 +217,8 @@ def test_salary_range_bar_has_accessible_label(client, add):
     html = client.get("/zarplaty/" + quote("продавец")).text
     assert 'role="img"' in html and "Разброс оплаты в месяц" in html
     assert "style=" not in html.split("<main", 1)[1]  # встроенные стили закрыты политикой безопасности
+
+
+def test_article_modified_date_follows_clock_but_not_before_launch():
+    assert _modified(datetime(2026, 12, 1, 9, 0)) == "2026-12-01"
+    assert _modified(NOW) == SALARY_PUBLISHED

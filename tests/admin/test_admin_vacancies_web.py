@@ -1,15 +1,16 @@
 """Раздел «Вакансии» через сайт: доступ, список, карточка, действия, CSRF, журнал, сообщение на один показ."""
 import re
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 
 import pytest
 
+from rabota.clock import now as site_now
 from tests.accounts.harness import PASSWORD, login, make_user
 from tests.web.admin_harness import add_vacancy, apost, login_admin, make_env, meta, one, rows
 
 
 def fresh() -> str:
-    return (datetime.now(UTC) - timedelta(hours=2)).replace(microsecond=0).isoformat()
+    return (site_now() - timedelta(hours=2)).replace(microsecond=0).isoformat()
 
 
 @pytest.fixture
@@ -85,7 +86,7 @@ def test_list_shows_hidden_expired_foreign_pending(env, admin):
     hidden = vac(env, profession="грузчик", status="hidden")
     pending = vac(env, profession="курьер", moderation_status="pending", status="hidden")
     foreign = vac(env, profession="водитель", city="Новосибирск")
-    old = (datetime.now(UTC) - timedelta(days=40)).isoformat()
+    old = (site_now() - timedelta(days=40)).isoformat()
     expired = vac(env, profession="повар", published_at=old, last_seen_at=old)
     html = env.client.get("/admin/vacancies").text
     for vid in (live, hidden, pending, foreign, expired):

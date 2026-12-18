@@ -26,6 +26,7 @@ from rabota import config, lifecycle
 from rabota import legal as legal_docs
 from rabota.accounts.service import valid_email
 from rabota.admin import complaints as complaint_service
+from rabota.clock import now as site_now
 from rabota.employers import freshness, logo, metrics
 from rabota.employers import pages as employer_pages
 from rabota.employers_auto import pages as auto_pages
@@ -129,7 +130,7 @@ def create_app(
     app = FastAPI(title="Работа Донецк", docs_url=None, redoc_url=None, openapi_url=None)
     base_url = (site_url or config.get("SITE_URL") or DEFAULT_SITE_URL).rstrip("/")
     limiter = RateLimiter({**DEFAULT_RATE_LIMITS, **(rate_limits or {})})
-    clock = now or (lambda: datetime.now(UTC))
+    clock = now or site_now
     trust_proxy = config.get("WEB_TRUST_PROXY") == "1"
 
     templates = Jinja2Templates(directory=str(TEMPLATES_DIR))

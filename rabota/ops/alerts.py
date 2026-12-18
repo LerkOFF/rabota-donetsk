@@ -14,13 +14,14 @@ import json
 import logging
 import sys
 from collections.abc import Callable, Mapping
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 import httpx
 
 from rabota import config
+from rabota.clock import now as site_now
 from rabota.ops import deep
 from rabota.ops.logs import redact
 
@@ -123,7 +124,7 @@ def run(
     dry_run: bool = False,
 ) -> str | None:
     """Вернуть отправленный текст или None. Состояние обновляется только после успешной отправки."""
-    now = now or datetime.now(UTC)
+    now = now or site_now()
     state = load_state(state_path)
     prev: dict[str, str] = state.get("problems") or {}
     try:

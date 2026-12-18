@@ -24,6 +24,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from rabota import config
+from rabota.clock import now as site_now
 from rabota.ops.logs import counters, redact
 from rabota.realtime import health as rt_health
 
@@ -64,7 +65,7 @@ def build_report(
     heartbeat: Path | None = None,
 ) -> dict[str, Any]:
     """Полный отчёт со всеми подробностями. Для публичного ответа его урезает public_view."""
-    now = now or datetime.now(UTC)
+    now = now or site_now()
     heartbeat = heartbeat or Path(config.get("HEARTBEAT_PATH") or Path(db_path).parent / "worker.heartbeat")
     db_ok = check_db(db_path)
     worker_status, worker_age = "missing", None

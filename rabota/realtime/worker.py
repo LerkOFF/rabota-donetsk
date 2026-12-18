@@ -11,11 +11,12 @@ import logging
 import signal
 import time
 from collections.abc import Mapping
-from datetime import UTC, datetime
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 from rabota import config
+from rabota.clock import now as site_now
 from rabota.lifecycle import expire
 from rabota.realtime import pollers, state, vk_poller
 from rabota.realtime.health import HEARTBEAT_EVERY, heartbeat_path, write_heartbeat
@@ -35,7 +36,7 @@ def cleanup_media(directory: Path, max_age_days: float, now: datetime | None = N
     """Удалить копии фото старше max_age_days (по времени изменения). Возвращает число удалённых файлов."""
     if not directory.is_dir():
         return 0
-    border = (now or datetime.now(UTC)).timestamp() - max_age_days * 86400
+    border = (now or site_now()).timestamp() - max_age_days * 86400
     removed = 0
     for path in directory.glob("*.jpg"):
         try:

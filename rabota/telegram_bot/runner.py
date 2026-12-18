@@ -11,12 +11,13 @@ import contextlib
 import logging
 import sqlite3
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 from rabota import config
 from rabota.alerts import conf
+from rabota.clock import now as site_now
 from rabota.db import connect
 from rabota.realtime import state
 from rabota.telegram_bot import bot as bot_mod
@@ -93,7 +94,7 @@ def bot_enabled(db_path: Path | str) -> bool:
 
 async def run_bot(
     stop: asyncio.Event, cfg: conf.TelegramConfig, db_path: Path | str, *, site_url: str,
-    api_factory: ApiFactory = default_api, clock: Clock = lambda: datetime.now(UTC), poll_timeout: int = 25,
+    api_factory: ApiFactory = default_api, clock: Clock = site_now, poll_timeout: int = 25,
     idle_sleep: float = 30.0,
 ) -> None:
     """Принимать команды бота, пока не поднят stop. Сетевые сбои: нарастающая пауза. Токен не действует: остановка."""

@@ -13,7 +13,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import datetime
 from pathlib import Path
 from typing import Annotated, Any
 from urllib.parse import quote
@@ -56,6 +56,7 @@ from rabota.accounts.service import (
     validate_registration,
 )
 from rabota.accounts.tokens import peek_email_token
+from rabota.clock import now as site_now
 from rabota.web import format as fmt
 from rabota.web import seo as seolib
 
@@ -1060,7 +1061,7 @@ def install(
         limiter=limiter or RateLimiter(rate_limits),
         secret=csrf_mod.load_secret(secret, path.parent),
         site_url=base,
-        clock=clock or (lambda: datetime.now(UTC)),
+        clock=clock or site_now,
         trust_proxy=config.get("WEB_TRUST_PROXY") == "1" if trust_proxy is None else trust_proxy,
     )
     app.state.accounts = acc

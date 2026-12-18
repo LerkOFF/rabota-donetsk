@@ -18,7 +18,7 @@ from __future__ import annotations
 import sqlite3
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote, urlparse
@@ -30,6 +30,7 @@ from starlette.exceptions import HTTPException
 from rabota.accounts import csrf, service
 from rabota.accounts.mailer import Mailer
 from rabota.accounts.ratelimit import RateLimiter
+from rabota.clock import now as site_now
 
 SESSION_COOKIE = "rabota_session"
 CSRF_COOKIE = csrf.CSRF_COOKIE
@@ -45,7 +46,7 @@ class Accounts:
     limiter: RateLimiter
     secret: bytes
     site_url: str
-    clock: Callable[[], datetime] = lambda: datetime.now(UTC)
+    clock: Callable[[], datetime] = site_now
     trust_proxy: bool = False
     extra: dict[str, Any] = field(default_factory=dict)
 
@@ -188,7 +189,7 @@ def rotate_csrf(request: Request) -> None:
 
 def set_session_cookie(response: Response, request: Request, raw: str, expires: datetime) -> None:
     acc = accounts_of(request)
-    now = acc.now() if acc else datetime.now(UTC)
+    now = acc.now() if acc else site_now()
     max_age = max(int((expires - now).total_seconds()), 0)
     response.set_cookie(
         SESSION_COOKIE, raw, max_age=max_age, path="/", httponly=True, samesite="lax", secure=is_https(request)

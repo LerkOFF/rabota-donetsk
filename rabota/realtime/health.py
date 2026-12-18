@@ -12,10 +12,11 @@ import os
 import sqlite3
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass
-from datetime import UTC, datetime
+from datetime import datetime
 from pathlib import Path
 
 from rabota import config
+from rabota.clock import now as site_now
 from rabota.lifecycle import parse_iso
 from rabota.realtime import state
 from rabota.realtime.pollers import POLLERS
@@ -108,7 +109,7 @@ def check_health(
     expected: dict[str, tuple[str, float]] | None = None,
     heartbeat: Path | None = None,
 ) -> HealthReport:
-    now = now or datetime.now(UTC)
+    now = now or site_now()
     expected = expected_sources() if expected is None else expected
     states: dict[str, SourceState] = {s.source: s for s in state.all_states(conn)}
     rows: list[SourceHealth] = []

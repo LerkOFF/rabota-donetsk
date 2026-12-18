@@ -5,11 +5,13 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
+from rabota.clock import now as site_now
+
 PER_PAGE = 25
 
 
 def now_utc() -> datetime:
-    return datetime.now(UTC)
+    return site_now()
 
 
 def iso(dt: datetime) -> str:

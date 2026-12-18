@@ -15,9 +15,10 @@ import json
 import sqlite3
 from collections import Counter
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import Any
 
+from rabota.clock import now as site_now
 from rabota.employers_auto import names
 from rabota.lifecycle import later_of, parse_iso, to_utc_iso
 
@@ -170,7 +171,7 @@ def resolve(
     if not create:
         return Resolution(None, True, "ok", info.display)
 
-    stamp = to_utc_iso(seen_at) or (now or datetime.now(UTC)).replace(microsecond=0).isoformat()
+    stamp = to_utc_iso(seen_at) or (now or site_now()).replace(microsecond=0).isoformat()
     try:
         cur = conn.execute(
             "INSERT INTO companies(owner_user_id, name, city, origin, norm_name, legal_form, source_kind, source_ref, "

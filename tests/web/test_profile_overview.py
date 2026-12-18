@@ -2,10 +2,11 @@
 from __future__ import annotations
 
 import re
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 
 import pytest
 
+from rabota.clock import now as site_now
 from rabota.web.app import ADMIN_MENU, EMPLOYER_MENU, SEEKER_MENU
 from tests.accounts.harness import env_impl, login_as
 from tests.cabinet.conftest import make_row
@@ -48,11 +49,11 @@ def test_menus_have_no_cabinet_item():
 
 def test_employer_profile_overview(env):
     w = make_world(env)
-    env.clock.current = datetime.now(UTC)
+    env.clock.current = site_now()
     c = env.db()
-    make_row(c, w.boss_id, profession="повар", status="hidden", moderation="pending", seen=datetime.now(UTC))
-    make_row(c, w.boss_id, profession="кассир", status="hidden", moderation="rejected", note="Нет контакта", seen=datetime.now(UTC))
-    make_row(c, w.boss_id, profession="грузчик", status="closed", seen=datetime.now(UTC) - timedelta(days=3))
+    make_row(c, w.boss_id, profession="повар", status="hidden", moderation="pending", seen=site_now())
+    make_row(c, w.boss_id, profession="кассир", status="hidden", moderation="rejected", note="Нет контакта", seen=site_now())
+    make_row(c, w.boss_id, profession="грузчик", status="closed", seen=site_now() - timedelta(days=3))
     c.close()
     apply_as_seeker(w)
     html = w.boss.client.get("/account").text

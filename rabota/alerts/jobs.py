@@ -11,7 +11,7 @@ import logging
 import sqlite3
 import time
 from collections.abc import Callable, Mapping
-from datetime import UTC, datetime
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -19,6 +19,7 @@ from rabota import config
 from rabota.accounts import csrf as csrf_mod
 from rabota.accounts.mailer import Mailer, make_mailer
 from rabota.alerts import conf, dispatch, service
+from rabota.clock import now as site_now
 from rabota.realtime import state
 from rabota.realtime.scheduler import Job
 from rabota.telegram_bot import channel, deliver
@@ -103,7 +104,7 @@ def channel_job_sync(
 
 def build_alert_jobs(
     db_path: Path | str | None = None, env: Mapping[str, str] | None = None, *, mailer: Mailer | None = None,
-    api_factory: ApiFactory = default_api, clock: Clock = lambda: datetime.now(UTC), site_url: str | None = None,
+    api_factory: ApiFactory = default_api, clock: Clock = site_now, site_url: str | None = None,
 ) -> list[Job]:
     """Задачи подписок для воркера. Что не настроено, того в списке нет (причина в журнале)."""
     path = Path(db_path) if db_path else config.DB_PATH

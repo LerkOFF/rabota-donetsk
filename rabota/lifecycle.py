@@ -10,6 +10,7 @@ import sqlite3
 from datetime import UTC, datetime, timedelta
 
 from rabota import config
+from rabota.clock import now as site_now
 
 
 def parse_iso(value: str | None) -> datetime | None:
@@ -43,7 +44,7 @@ def is_stale(last_seen_at: str | None, ttl_days: int | None = None, now: datetim
     if dt is None:
         return False
     ttl = config.VACANCY_TTL_DAYS if ttl_days is None else ttl_days
-    return dt < (now or datetime.now(UTC)) - timedelta(days=ttl)
+    return dt < (now or site_now()) - timedelta(days=ttl)
 
 
 def _ttl(conn: sqlite3.Connection) -> int:
@@ -60,7 +61,7 @@ def _keep(conn: sqlite3.Connection) -> int:
 
 
 def _cutoff(days: int, now: datetime | None) -> str:
-    return ((now or datetime.now(UTC)) - timedelta(days=days)).replace(microsecond=0).isoformat()
+    return ((now or site_now()) - timedelta(days=days)).replace(microsecond=0).isoformat()
 
 
 def expire(conn: sqlite3.Connection, ttl_days: int | None = None, now: datetime | None = None) -> int:

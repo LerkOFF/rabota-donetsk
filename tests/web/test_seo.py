@@ -72,6 +72,8 @@ URLS: dict[str, list[str]] = {
     "/company/{company_id}/claim": ["/company/1/claim"],
     "/company/{company_id}/archive": ["/company/1/archive", "/company/777/archive"],
     "/admin/claims/{claim_id:int}": ["/admin/claims/1"],
+    "/admin/mailing/{cid}": ["/admin/mailing/1"],
+    "/mailing/unsubscribe/{token}": ["/mailing/unsubscribe/not-a-real-token"],
 }
 # дополнительные адреса к маршрутам без параметров (фильтры, страницы)
 EXTRA = {
@@ -135,6 +137,7 @@ POLICY: dict[str, str] = {
     "/company/1/logo": "noindex", "/company/1/claim": "noindex",
     "/company/1/archive": "noindex", "/company/777/archive": "noindex", "/cabinet/claims": "noindex",
     "/admin/claims": "noindex", "/admin/claims/1": "noindex", "/admin/claims/duplicates": "noindex", "/admin/claims/empty": "noindex",
+    "/admin/mailing": "noindex", "/admin/mailing/1": "noindex", "/mailing/unsubscribe/not-a-real-token": "noindex",
 }
 # ожидаемая разметка на индексируемых страницах: адрес -> типы JSON-LD в порядке появления
 EXPECT_LD: dict[str, list[str]] = {

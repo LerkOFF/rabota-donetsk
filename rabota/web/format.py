@@ -4,6 +4,8 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+from rabota.clock import now as site_now
+
 NBSP = " "
 
 PERIOD_LABELS = {
@@ -142,7 +144,7 @@ def time_ago(value: str | None, now: datetime | None = None) -> str:
     dt = parse_dt(value)
     if dt is None:
         return ""
-    now = now or datetime.now(UTC)
+    now = now or site_now()
     seconds = (now - dt).total_seconds()
     seconds = max(seconds, 0)
     if seconds < 60:
@@ -226,6 +228,6 @@ def date_label(value: str | datetime | None, now: datetime | None = None) -> str
     if dt is None:
         return ""
     local = dt.astimezone(UTC) + DONETSK_OFFSET
-    now = (now or datetime.now(UTC)).astimezone(UTC) + DONETSK_OFFSET
+    now = (now or site_now()).astimezone(UTC) + DONETSK_OFFSET
     year = "" if local.year == now.year else f" {local.year}"
     return f"{local.day} {_MONTHS[local.month - 1]}{year}"

@@ -36,6 +36,11 @@ SUGGEST_LIMIT = 8
 SALARY_PUBLISHED = "2026-11-02"  # дата запуска раздела, для разметки Article
 
 
+def _modified(now: datetime) -> str:
+    """Дата изменения для разметки Article: не раньше даты публикации раздела."""
+    return max(now.date().isoformat(), SALARY_PUBLISHED)
+
+
 class Ttl:
     """Маленький кэш значения на несколько секунд: подсказки и счётчики не должны ходить в базу на каждый запрос."""
 
@@ -212,7 +217,7 @@ def install(
         ld = {
             "@context": "https://schema.org", "@type": "Article",
             "headline": "Зарплаты в Донецке по профессиям", "description": desc, "inLanguage": "ru",
-            "datePublished": SALARY_PUBLISHED, "dateModified": now.date().isoformat(),
+            "datePublished": SALARY_PUBLISHED, "dateModified": _modified(now),
             "mainEntityOfPage": base_url + "/zarplaty", "image": base_url + "/static/og.png",
             "author": {"@type": "Organization", "name": seolib.SITE_NAME, "url": base_url + "/"},
             "publisher": {"@id": base_url + "/#organization"},
@@ -249,7 +254,7 @@ def install(
             ld.append({
                 "@context": "https://schema.org", "@type": "Article",
                 "headline": f"Зарплата: {label} в Донецке", "description": salary.description_for(name, main, now),
-                "inLanguage": "ru", "datePublished": SALARY_PUBLISHED, "dateModified": now.date().isoformat(),
+                "inLanguage": "ru", "datePublished": SALARY_PUBLISHED, "dateModified": _modified(now),
                 "mainEntityOfPage": base_url + quote(path, safe="/%"), "image": base_url + "/static/og.png",
                 "author": {"@type": "Organization", "name": seolib.SITE_NAME, "url": base_url + "/"},
                 "publisher": {"@id": base_url + "/#organization"},

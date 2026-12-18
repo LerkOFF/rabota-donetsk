@@ -10,12 +10,13 @@ import asyncio
 import logging
 import random
 import time
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 import httpx
 
 from rabota import config
+from rabota.clock import now as site_now
 from rabota.collectors import vk
 from rabota.realtime import state
 from rabota.realtime.ingest import Ingestor
@@ -55,7 +56,7 @@ def poll_vk_sync(
     """
     token = vk._token()
     rng = rng or random.Random()
-    cutoff = (now or datetime.now(UTC)) - timedelta(days=config.VACANCY_TTL_DAYS)
+    cutoff = (now or site_now()) - timedelta(days=config.VACANCY_TTL_DAYS)
     own = client is None
     http = client or httpx.Client(timeout=30.0, headers={"User-Agent": config.USER_AGENT}, follow_redirects=True)
     totals = {"posts": 0, "new": 0, "vacancies": 0, "from_images": 0, "duplicates": 0, "errors": 0, "failed": 0}

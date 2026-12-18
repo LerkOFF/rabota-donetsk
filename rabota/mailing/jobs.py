@@ -8,7 +8,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import Callable, Mapping
-from datetime import UTC, datetime
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -16,6 +16,7 @@ from rabota import config
 from rabota.accounts import csrf as csrf_mod
 from rabota.accounts.mailer import Mailer, make_mailer
 from rabota.alerts import conf
+from rabota.clock import now as site_now
 from rabota.mailing import service
 from rabota.realtime import state
 from rabota.realtime.scheduler import Job
@@ -43,7 +44,7 @@ def tick(db_path: Path | str, mailer: Mailer, secret: bytes, site_url: str, now:
 
 def build_mailing_jobs(
     db_path: Path | str | None = None, env: Mapping[str, str] | None = None, *, mailer: Mailer | None = None,
-    clock: Callable[[], datetime] = lambda: datetime.now(UTC), site_url: str | None = None,
+    clock: Callable[[], datetime] = site_now, site_url: str | None = None,
 ) -> list[Job]:
     path = Path(db_path) if db_path else config.DB_PATH
     base = (site_url or config.site_url()).rstrip("/")

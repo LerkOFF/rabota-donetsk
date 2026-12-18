@@ -27,6 +27,7 @@ import httpx
 from selectolax.lexbor import LexborHTMLParser as HTMLParser
 from selectolax.lexbor import LexborNode as Node
 
+from rabota.clock import now as site_now
 from rabota.models import RawPost
 
 log = logging.getLogger(__name__)
@@ -108,7 +109,7 @@ def parse_date_text(text: str, now: datetime | None = None) -> str | None:
     raw = _clean(text).lower()
     if not raw:
         return None
-    now_local = (now or datetime.now(UTC)).astimezone(LOCAL_TZ)
+    now_local = (now or site_now()).astimezone(LOCAL_TZ)
 
     rel = re.search(r"(\d+)\s*(минут|мин|час|дн|день|дня|недел)", raw)
     if rel and "назад" in raw:

@@ -9,6 +9,8 @@ import sqlite3
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
+from rabota.clock import now as site_now
+
 ERROR_MAX_CHARS = 300
 
 
@@ -18,7 +20,7 @@ def source_key(kind: str, name: str) -> str:
 
 
 def now_iso(now: datetime | None = None) -> str:
-    return (now or datetime.now(UTC)).astimezone(UTC).replace(microsecond=0).isoformat()
+    return (now or site_now()).astimezone(UTC).replace(microsecond=0).isoformat()
 
 
 @dataclass(frozen=True)

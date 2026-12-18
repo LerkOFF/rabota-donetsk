@@ -38,6 +38,7 @@ from rabota.admin import requests as legal_requests
 from rabota.admin import settings as admin_settings
 from rabota.admin import system as admin_system
 from rabota.admin.common import clean_line, iso
+from rabota.clock import now as site_now
 from rabota.lifecycle import parse_iso
 from rabota.models import CATEGORIES, EMPLOYMENTS, PAY_PERIODS, WORK_FORMATS
 from rabota.realtime.health import human_age
@@ -1043,7 +1044,7 @@ def install(
     path = Path(db_path) if db_path else config.DB_PATH
     service.ensure_schema(path)
     state = AdminState(
-        db_path=path, site_url=site_url.rstrip("/") or "https://работа-донецк.рф", clock=clock or (lambda: datetime.now(UTC)),
+        db_path=path, site_url=site_url.rstrip("/") or "https://работа-донецк.рф", clock=clock or site_now,
         limiter=limiter or RateLimiter(DEFAULT_LIMITS), health=health,
     )
     for bucket, limit in DEFAULT_LIMITS.items():

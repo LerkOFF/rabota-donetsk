@@ -10,12 +10,13 @@ import sqlite3
 import uuid
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode
 
 from rabota import config
+from rabota.clock import now as site_now
 from rabota.db import connect, save_vacancy, vacancy_row_to_dict
 from rabota.models import Vacancy
 
@@ -39,7 +40,7 @@ VISIBLE_SQL = (
     f"{CITY_SCOPE_SQL} AND "
     "kind = 'vacancy' AND status = 'active' AND duplicate_of IS NULL AND suspicious = 0 AND moderation_status = 'approved' "
     f"AND (COALESCE(last_seen_at, published_at) IS NULL "
-    f"OR COALESCE(last_seen_at, published_at) >= strftime('%Y-%m-%dT%H:%M:%S', 'now', '-{int(config.VACANCY_TTL_DAYS)} days'))"
+    f"OR COALESCE(last_seen_at, published_at) >= strftime('%Y-%m-%dT%H:%M:%S', site_now(), '-{int(config.VACANCY_TTL_DAYS)} days'))"
 )
 ORDER_SQL = "COALESCE(published_at, created_at) DESC, id DESC"
 
@@ -369,7 +370,7 @@ def district_city_map(conn: sqlite3.Connection) -> dict[str, str]:
 
 
 def stats(conn: sqlite3.Connection, now: datetime | None = None) -> dict[str, int]:
-    now = now or datetime.now(UTC)
+    now = now or site_now()
     since = (now - timedelta(hours=24)).isoformat()
 
     def one(extra: str, args: Sequence[Any] = ()) -> int:
@@ -529,7 +530,7 @@ def add_site_vacancy(
     v.source_type = "site"
     v.source = "razmestit"
     v.external_id = uuid.uuid4().hex
-    v.published_at = datetime.now(UTC).isoformat(timespec="seconds")
+    v.published_at = site_now().isoformat(timespec="seconds")
     v.kind = "vacancy"
     v.status = "hidden" if premoderate else "active"
     phones = (v.contacts or {}).get("phones") or []

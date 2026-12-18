@@ -13,7 +13,7 @@ from rabota.realtime import ingest as ingest_mod
 from rabota.realtime import state
 from rabota.realtime.ingest import Ingestor, ingest_post, open_db
 
-NOW = datetime.now(UTC)
+NOW = datetime(2026, 10, 29, 12, 0, tzinfo=UTC)  # «сейчас» часов сайта в тестах
 
 
 def iso(days_ago: float = 0.0) -> str:

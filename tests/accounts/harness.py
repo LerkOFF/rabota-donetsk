@@ -10,6 +10,7 @@ from typing import Any
 
 from fastapi.testclient import TestClient
 
+from rabota import clock as site_clock
 from rabota.accounts import service
 from rabota.accounts.deps import Accounts
 from rabota.accounts.mailer import Mail, MemoryMailer
@@ -64,6 +65,8 @@ def build_env(tmp_path: Path, *, https: bool = False, rate_limits: dict | None =
     db_path = tmp_path / "auth.db"
     mail = mailer or MemoryMailer()
     clock = Clock()
+    # часы сайта (выдача, сроки жизни вакансий) идут вместе с управляемыми часами теста
+    site_clock.set_source(clock)
     app = create_app(db_path, site_url=SITE, auth_options={
         "mailer": mail, "secret": SECRET, "clock": clock,
         # лимиты идут по тем же управляемым часам, что и сроки кодов
