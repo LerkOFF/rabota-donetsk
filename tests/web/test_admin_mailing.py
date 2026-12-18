@@ -65,7 +65,7 @@ def test_full_flow(env, admin):
     assert apost(env, f"/admin/mailing/{cid}/build", page=f"/admin/mailing/{cid}").status_code == 303
     card = env.client.get(f"/admin/mailing/{cid}").text
     assert "Компания 0" in card and "h***@romashka.test" in card
-    assert "Вакансии «Компания 1»" in card  # предпросмотр по первому в очереди (по алфавиту почт)
+    assert "Вакансии компании Компания 1" in card  # предпросмотр по первому в очереди (по алфавиту почт)
 
     before = len(env.mailer.outbox)
     assert apost(env, f"/admin/mailing/{cid}/test", page=f"/admin/mailing/{cid}").status_code == 303
