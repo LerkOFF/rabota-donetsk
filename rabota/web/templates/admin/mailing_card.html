@@ -1,0 +1,165 @@
+{% extends 'admin/base.html' %}
+{% from '_macros.html' import icon %}
+{% from 'admin/_macros.html' import page_head, chip, empty, csrf, pager %}
+{% from 'admin/_vacancy_macros.html' import reveal %}
+{% set kinds = {'running': 'ok', 'paused': 'warn', 'stopped': 'danger', 'done': 'info', 'draft': 'mute'} %}
+{% set rkinds = {'queued': 'mute', 'sent': 'ok', 'failed': 'danger', 'excluded': 'warn', 'unsubscribed': 'info'} %}
+{% block content %}
+<nav aria-label="Вы здесь"><ol class="crumbs"><li><a href="/admin">Админка</a></li><li><a href="/admin/mailing">Рассылка</a></li><li>№{{ c.id }}</li></ol></nav>
+
+{% call page_head(c.title, 'Рассылка №' ~ c.id ~ ', создана ' ~ (c.created_at | dt)) %}
+<p class="adm-head__chips">
+  {{ chip(status_label, kinds.get(c.status, 'mute')) }}
+  {{ chip('Пауза между письмами: ' ~ c.interval_minutes ~ ' мин', 'info', 'clock') }}
+  {% if c.status == 'running' and c.next_send_at %}{{ chip('Следующее письмо: ' ~ (c.next_send_at | dt), 'ok', 'paper-plane-tilt') }}{% endif %}
+  {% if eta %}{{ chip('Очередь закончится около ' ~ (eta | dt), 'mute', 'hourglass') }}{% endif %}
+</p>
+{% endcall %}
+
+{% if error_text %}<div class="notice notice--warn adm-flash" role="alert">{{ icon('warning') }}<span>{{ error_text }}</span></div>{% endif %}
+
+<section class="kpis" aria-label="Адресаты по состоянию" data-sortable="mailing-tiles">
+  {% for key, label in [('total', 'Всего адресатов'), ('queued', 'В очереди'), ('sent', 'Отправлено'), ('failed', 'Ошибки'), ('unsubscribed', 'Отписались'), ('excluded', 'Исключены')] %}
+  <a class="kpi{% if key == 'failed' and totals.failed %} kpi--danger{% elif key == 'queued' and totals.queued %} kpi--warn{% endif %}" data-key="{{ key }}" draggable="true" href="/admin/mailing/{{ c.id }}{% if key != 'total' %}?view={{ key }}{% endif %}#h-rcpt">
+    <span class="kpi__n">{{ totals[key] }}</span><span class="kpi__t">{{ label }}</span>
+  </a>
+  {% endfor %}
+</section>
+
+<div class="adm-split">
+  <div class="adm-split__main" data-sortable="mailing-card-main">
+    <section class="panel" aria-labelledby="h-prev" data-key="preview" draggable="true">
+      <h2 id="h-prev">Как увидит адресат</h2>
+      <p class="hint">{% if sample.id %}Пример для первого в очереди: {{ sample.company_name }}.{% else %}Адресатов пока нет, показан пример с выдуманной компанией.{% endif %} От кого: {{ sender or 'не задано' }}.</p>
+      <div class="adm-preview">
+        <p><strong>{{ preview.subject }}</strong></p>
+        <div class="adm-quote">{{ preview.body }}</div>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="h-text" data-key="text" draggable="true">
+      <h2 id="h-text">Текст письма</h2>
+      {% if editable %}
+      <form class="adm-form" method="post" action="/admin/mailing/{{ c.id }}/save">
+        {{ csrf() }}
+        <div class="adm-grid adm-grid--2">
+          <div class="field"><label for="m-title">Название (видно только в админке)</label>
+            <input class="input" id="m-title" name="title" value="{{ draft.get('title', c.title) }}" maxlength="120" required></div>
+          <div class="field"><label for="m-subj">Тема письма</label>
+            <input class="input" id="m-subj" name="subject" value="{{ draft.get('subject', c.subject) }}" maxlength="150" required></div>
+        </div>
+        <div class="field"><label for="m-body">Текст</label>
+          <textarea class="input" id="m-body" name="body" rows="18" maxlength="6000" required>{{ draft.get('body', c.body) }}</textarea>
+          <p class="hint">Подстановки: {% for key, text in placeholders.items() %}<span class="mono">{{ key }}</span> {{ text }}{% if not loop.last %}; {% endif %}{% endfor %}.</p></div>
+        <div class="adm-grid adm-grid--2">
+          <div class="field"><label for="m-int">Пауза между письмами, минут</label>
+            <input class="input input--sm" id="m-int" name="interval_minutes" type="number" inputmode="numeric" min="15" max="1440" value="{{ draft.get('interval_minutes', c.interval_minutes) }}" required></div>
+          <div class="field"><label for="m-days">Вакансии за последние, дней</label>
+            <input class="input input--sm" id="m-days" name="audience_days" type="number" inputmode="numeric" min="7" max="365" value="{{ draft.get('audience_days', c.audience_days) }}" required{% if c.status != 'draft' %} readonly aria-describedby="m-days-h"{% endif %}>
+            {% if c.status != 'draft' %}<p class="hint" id="m-days-h">Адресаты уже собраны, срок не меняется.</p>{% endif %}</div>
+        </div>
+        <div class="adm-actions"><button class="btn btn--primary" type="submit">{{ icon('check') }}Сохранить текст</button></div>
+      </form>
+      {% else %}
+      <p class="hint">Текст меняется только в черновике или на паузе.</p>
+      <dl class="facts adm-facts">
+        <div><dt>Тема</dt><dd>{{ c.subject }}</dd></div>
+        <div><dt>Пауза</dt><dd>{{ c.interval_minutes }} мин</dd></div>
+        <div><dt>Вакансии за</dt><dd>{{ c.audience_days }} дней</dd></div>
+      </dl>
+      {% endif %}
+    </section>
+
+  </div>
+
+  <aside class="adm-split__side" aria-label="Действия с рассылкой" data-sortable="mailing-card-side">
+    <section class="panel adm-decide" aria-labelledby="h-act" data-key="actions" draggable="true">
+      <h2 id="h-act">Действия</h2>
+      <div class="adm-form">
+        {% if c.status == 'draft' %}
+        <form method="post" action="/admin/mailing/{{ c.id }}/build">{{ csrf() }}
+          <button class="btn btn--ghost btn--block" type="submit">{{ icon('users') }}{% if totals.total %}Добавить новых адресатов{% else %}Собрать адресатов{% endif %}</button></form>
+        <p class="hint">Почты из вакансий за {{ c.audience_days }} дней, у которых карточка компании без владельца. Не попадают: отписавшиеся, почты аккаунтов сайта, уже получавшие рассылку, заблокированные компании.</p>
+        {% endif %}
+        {% if c.status in ('draft', 'paused') %}
+        {% if running_other %}<p class="notice notice--warn">{{ icon('warning') }}<span>Сейчас идёт рассылка <a href="/admin/mailing/{{ running_other }}">№{{ running_other }}</a>: одновременно может идти только одна.</span></p>{% endif %}
+        <form method="post" action="/admin/mailing/{{ c.id }}/start">{{ csrf() }}
+          <button class="btn btn--primary btn--block" type="submit" data-confirm="Запустить рассылку? Письма пойдут по одному раз в {{ c.interval_minutes }} мин, в очереди {{ totals.queued }}."{% if not totals.queued %} disabled{% endif %}>{{ icon('paper-plane-tilt') }}{% if c.status == 'paused' %}Продолжить{% else %}Запустить{% endif %}</button></form>
+        {% endif %}
+        {% if c.status == 'running' %}
+        <form method="post" action="/admin/mailing/{{ c.id }}/pause">{{ csrf() }}
+          <button class="btn btn--ghost btn--block" type="submit">{{ icon('clock') }}Пауза</button></form>
+        {% endif %}
+        {% if c.status not in ('stopped', 'done') %}
+        <form method="post" action="/admin/mailing/{{ c.id }}/stop">{{ csrf() }}
+          <button class="btn btn--danger btn--block" type="submit" data-confirm="Остановить рассылку насовсем? Продолжить её будет нельзя.">{{ icon('x-circle') }}Остановить</button></form>
+        {% endif %}
+        <form method="post" action="/admin/mailing/{{ c.id }}/test">{{ csrf() }}
+          <button class="btn btn--ghost btn--block" type="submit">{{ icon('envelope-simple') }}Прислать проверочное письмо</button></form>
+        <p class="hint">Придёт на {{ me_email or 'вашу почту' }} с пометкой «[Проверка]» в теме.</p>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="h-info" data-key="info" draggable="true">
+      <h2 id="h-info">Сроки</h2>
+      <dl class="facts adm-facts">
+        <div><dt>Запущена</dt><dd>{{ (c.started_at | dt) or 'нет' }}</dd></div>
+        <div><dt>Последнее письмо</dt><dd>{{ (c.last_sent_at | dt) or 'нет' }}</dd></div>
+        <div><dt>Закончена</dt><dd>{{ (c.finished_at | dt) or 'нет' }}</dd></div>
+      </dl>
+      <p><a class="link-arrow" href="/admin/audit?action=mailing">Журнал действий{{ icon('arrow-right') }}</a></p>
+    </section>
+  </aside>
+</div>
+
+  <section class="panel adm-rcpt" aria-labelledby="h-rcpt">
+    <h2 id="h-rcpt">Адресаты</h2>
+    <nav class="adm-tabs" aria-label="Адресаты по состоянию">
+      <ul>
+        <li><a href="/admin/mailing/{{ c.id }}#h-rcpt"{% if not view %} aria-current="page"{% endif %}>Все <span class="count{% if not view %} count--on{% endif %}">{{ totals.total }}</span></a></li>
+        {% for key, label in rcpt_statuses.items() %}
+        <li><a href="/admin/mailing/{{ c.id }}?view={{ key }}#h-rcpt"{% if view == key %} aria-current="page"{% endif %}>{{ label }} <span class="count{% if view == key %} count--on{% endif %}">{{ totals[key] }}</span></a></li>
+        {% endfor %}
+      </ul>
+    </nav>
+    <form class="adm-search" method="get" action="/admin/mailing/{{ c.id }}" role="search">
+      {% if view %}<input type="hidden" name="view" value="{{ view }}">{% endif %}
+      <label class="visually-hidden" for="r-q">Поиск по почте, компании или номеру карточки</label>
+      <input class="input input--sm" id="r-q" name="q" value="{{ q }}" maxlength="100" autocomplete="off" placeholder="Почта, компания или номер карточки">
+      <button class="btn btn--soft btn--sm" type="submit">{{ icon('magnifying-glass') }}Найти</button>
+      {% if q %}<a class="btn btn--ghost btn--sm" href="/admin/mailing/{{ c.id }}{% if view %}?view={{ view }}{% endif %}#h-rcpt">Сбросить</a>{% endif %}
+    </form>
+    {% if page.items %}
+    <div class="adm-tablewrap">
+    <table class="atable">
+      <caption class="visually-hidden">Адресаты рассылки</caption>
+      <thead><tr><th scope="col">Почта</th><th scope="col">Компания</th><th scope="col">Состояние</th><th scope="col"><span class="visually-hidden">Действия</span></th></tr></thead>
+      <tbody>
+      {% for r in page.items %}
+      {% set at = r.email.split('@') %}
+      <tr>
+        <td data-label="Почта">{{ reveal(r.email[:1] ~ '***@' ~ (at[1] if at | length > 1 else ''), r.email) }}</td>
+        <td data-label="Компания">{% if r.company_id %}<a href="/admin/employers/{{ r.company_id }}">{{ r.company_name }}</a>{% else %}{{ r.company_name }}{% endif %}<span class="atable__sub">вакансий: {{ r.vacancies }}</span></td>
+        <td data-label="Состояние">{{ chip(r.status_label, rkinds.get(r.status, 'mute')) }}{% if r.sent_at %}<span class="atable__sub">{{ r.sent_at | dt }}</span>{% endif %}{% if r.error %}<span class="atable__sub">{{ r.error }}</span>{% endif %}</td>
+        <td data-label="Действия" class="atable__act">
+          {% if r.status == 'queued' %}
+          <form method="post" action="/admin/mailing/{{ c.id }}/recipients/{{ r.id }}/exclude">{{ csrf() }}<input type="hidden" name="next" value="/admin/mailing/{{ c.id }}{% if query %}?{{ query }}{% endif %}">
+            <button class="btn btn--ghost btn--sm" type="submit">{{ icon('x') }}Исключить</button></form>
+          {% elif r.status == 'excluded' %}
+          <form method="post" action="/admin/mailing/{{ c.id }}/recipients/{{ r.id }}/include">{{ csrf() }}<input type="hidden" name="next" value="/admin/mailing/{{ c.id }}{% if query %}?{{ query }}{% endif %}">
+            <button class="btn btn--ghost btn--sm" type="submit">{{ icon('plus') }}Вернуть</button></form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {{ pager(page, '/admin/mailing/' ~ c.id, query) }}
+    {% elif totals.total %}
+    <p class="muted">По этому фильтру никого нет.</p>
+    {% else %}
+    {% call empty('Адресатов пока нет', 'Нажмите «Собрать адресатов»: в очередь попадут почты из вакансий с карточкой компании без владельца.', 'users') %}{% endcall %}
+    {% endif %}
+  </section>
+{% endblock %}

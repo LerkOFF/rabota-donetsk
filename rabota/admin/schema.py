@@ -60,3 +60,6 @@ def migrate(conn: sqlite3.Connection) -> None:
     from rabota.admin import settings  # настройки из админки и их журнал
 
     settings.migrate(conn)
+    from rabota.mailing import schema as mailing_schema  # рассылка работодателям
+
+    mailing_schema.migrate(conn)

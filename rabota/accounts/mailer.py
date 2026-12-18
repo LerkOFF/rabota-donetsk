@@ -54,6 +54,7 @@ class Mail:
     body: str
     html: str = ""
     headers: tuple[tuple[str, str], ...] = ()  # дополнительные заголовки, например List-Unsubscribe у рассылок
+    sender: str = ""  # свой адрес «От кого» (рассылка с mail@); пусто: адрес почтовика по умолчанию
 
 
 class Mailer:
@@ -158,8 +159,9 @@ def build_message(mail: Mail, sender: str, readable: bool = False) -> EmailMessa
     """Письмо для отправки. readable=True: тело как есть в UTF-8 (8bit), файл .eml читается в любом редакторе.
 
     Заголовки: From с именем сайта, Date, Message-ID на домене отправителя, Auto-Submitted и
-    X-Auto-Response-Suppress (автоответчики на служебные письма не отвечают). Reply-To и List-Unsubscribe не нужны:
-    письма служебные, по запросу самого человека."""
+    X-Auto-Response-Suppress (автоответчики на служебные письма не отвечают). Reply-To и List-Unsubscribe
+    служебным письмам не нужны; рассылки и подписки передают их в mail.headers, рассылка ещё и свой адрес в mail.sender."""
+    sender = mail.sender or sender
     if any(ch in mail.to for ch in "\r\n") or any(ch in sender for ch in "\r\n"):
         raise MailError("недопустимый адрес")
     sender_addr = ascii_address(sender)

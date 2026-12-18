@@ -149,8 +149,10 @@ async def run_worker(
 
     if jobs is None:
         from rabota.alerts.jobs import build_alert_jobs
+        from rabota.mailing.jobs import build_mailing_jobs
 
-        jobs = [*build_jobs(ingestor, env, media_dir()), *build_alert_jobs(ingestor.db_path, env)]
+        jobs = [*build_jobs(ingestor, env, media_dir()), *build_alert_jobs(ingestor.db_path, env),
+                *build_mailing_jobs(ingestor.db_path, env)]
     scheduler = Scheduler(jobs)
     tasks = [asyncio.create_task(scheduler.run(stop), name="scheduler")]
     from rabota.telegram_bot.runner import make_bot_task

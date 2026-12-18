@@ -159,6 +159,7 @@ a.atable__main { display: flex; align-items: center; min-height: var(--tap-min);
 /* ---------- карточка и разбивка на две колонки ---------- */
 .adm-split { display: grid; gap: var(--sp-4); align-items: start; }
 .adm-split__main, .adm-split__side { display: grid; gap: var(--sp-4); min-width: 0; align-content: start; }
+.adm-split__main > *, .adm-split__side > * { min-width: 0; } /* таблица внутри блока прокручивается, а не наезжает на соседнюю колонку */
 @media (min-width: 64rem) {
   .adm-split { grid-template-columns: minmax(0, 1fr) 23rem; }
 }
@@ -341,3 +342,7 @@ textarea.input { min-height: 5rem; }
 @media (min-width: 48rem) {
   .dupe__pair { grid-template-columns: 1fr 1fr; }
 }
+
+/* ---------- рассылка ---------- */
+.adm-rcpt { display: grid; gap: var(--sp-3); margin-top: var(--sp-4); }
+.adm-rcpt h2 { margin: 0; }

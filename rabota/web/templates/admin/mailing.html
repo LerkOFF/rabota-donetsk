@@ -1,0 +1,65 @@
+{% extends 'admin/base.html' %}
+{% from '_macros.html' import icon %}
+{% from 'admin/_macros.html' import page_head, chip, empty, csrf %}
+{% block content %}
+{% call page_head('Рассылка', 'Письма работодателям, чьи вакансии собраны из открытых источников: приглашение подтвердить карточку компании. Письма уходят по одному с паузой, в каждом есть отписка.') %}
+<p class="adm-head__chips">
+  {% if sender %}{{ chip('От кого: ' ~ sender, 'info', 'envelope-simple') }}{% else %}{{ chip('Адрес отправителя не задан', 'danger', 'warning') }}{% endif %}
+  {{ chip('Отписано адресов: ' ~ optouts, 'mute', 'bell') }}
+</p>
+{% endcall %}
+
+{% if error_text %}<div class="notice notice--warn" role="alert">{{ icon('warning') }}<span>{{ error_text }}</span></div>{% endif %}
+
+<div class="adm-grid adm-grid--2" data-sortable="mailing-top">
+    <section class="panel adm-decide" aria-labelledby="h-new" data-key="new" draggable="true">
+      <h2 id="h-new">Новая рассылка</h2>
+      <form class="adm-form" method="post" action="/admin/mailing/new">
+        {{ csrf() }}
+        <p class="hint">Черновик с готовым текстом приглашения. До запуска письма никому не уходят.</p>
+        <button class="btn btn--primary btn--block" type="submit">{{ icon('plus') }}Создать черновик</button>
+      </form>
+    </section>
+
+    <section class="panel" aria-labelledby="h-opt" data-key="optout" draggable="true">
+      <h2 id="h-opt">Больше не писать</h2>
+      <p class="hint">Если работодатель попросил не писать ответом на письмо, добавьте его адрес. Он уйдёт из всех очередей.</p>
+      <form class="adm-form" method="post" action="/admin/mailing/optout" novalidate>
+        {{ csrf() }}
+        <div class="field{% if error_text %} field--invalid{% endif %}"><label for="o-mail">Почта</label>
+          <input class="input input--sm" id="o-mail" name="email" type="email" inputmode="email" value="{{ form.get('email', '') }}" maxlength="120" autocomplete="off" required></div>
+        <div class="field"><label for="o-note">Заметка</label>
+          <input class="input input--sm" id="o-note" name="note" value="{{ form.get('note', '') }}" maxlength="300" autocomplete="off"></div>
+        <button class="btn btn--ghost btn--block" type="submit">{{ icon('bell') }}Отписать адрес</button>
+      </form>
+    </section>
+</div>
+
+<div data-sortable="mailing-main">
+    <section class="panel" aria-labelledby="h-list" data-key="list" draggable="true">
+      <h2 id="h-list">Рассылки</h2>
+      {% if items %}
+      <div class="adm-tablewrap">
+      <table class="atable">
+        <caption class="visually-hidden">Рассылки</caption>
+        <thead><tr><th scope="col">№</th><th scope="col">Название</th><th scope="col">Состояние</th><th scope="col">Отправлено</th><th scope="col">В очереди</th><th scope="col">Создана</th></tr></thead>
+        <tbody>
+        {% for m in items %}
+        <tr>
+          <td data-label="№">{{ m.id }}</td>
+          <td data-label="Название"><a href="/admin/mailing/{{ m.id }}">{{ m.title }}</a><span class="atable__sub">{{ m.subject }}</span></td>
+          <td data-label="Состояние">{% set kinds = {'running': 'ok', 'paused': 'warn', 'stopped': 'danger', 'done': 'info'} %}{{ chip(m.status_label, kinds.get(m.status, 'mute')) }}</td>
+          <td data-label="Отправлено">{{ m.counts.sent }}{% if m.counts.failed %}<span class="atable__sub">ошибок {{ m.counts.failed }}</span>{% endif %}</td>
+          <td data-label="В очереди">{{ m.counts.queued }}</td>
+          <td data-label="Создана">{{ m.created_at | dt }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% else %}
+      {% call empty('Рассылок пока нет', 'Создайте черновик: текст уже заполнен, его можно поправить, затем собрать адресатов и запустить.', 'envelope-simple') %}{% endcall %}
+      {% endif %}
+    </section>
+</div>
+{% endblock %}

@@ -88,6 +88,7 @@ MENU = (
     ("vacancies", "Вакансии", "/admin/vacancies", "briefcase"),
     ("employers", "Работодатели", "/admin/employers", "buildings"),
     ("claims", "Заявки на карточки", "/admin/claims", "handshake"),
+    ("mailing", "Рассылка", "/admin/mailing", "envelope-simple"),
     ("complaints", "Жалобы", "/admin/complaints", "flag"),
     ("requests", "Запросы по ПДн", "/admin/requests", "identification-card"),
     ("resumes", "Резюме", "/admin/resumes", "user-circle"),
@@ -1067,6 +1068,10 @@ def install(
     from rabota.web import admin_employers
 
     app.include_router(admin_employers.router)
+    from rabota.web import admin_mailing
+
+    app.include_router(admin_mailing.router)
+    app.include_router(admin_mailing.public)  # отписка из письма рассылки
     from rabota.web import admin_claims as admin_claims_routes
 
     app.include_router(admin_claims_routes.router)
