@@ -6,7 +6,9 @@
 
 Адресаты: почты из вакансий, у которых есть карточка компании без владельца (не заблокированная и не слитая),
 вакансия видна за последние `audience_days` дней. Не попадают: отписавшиеся, почты аккаунтов сайта, почты,
-которым письмо по рассылке уже уходило, почты заблокированных компаний и почты с ошибкой в адресе.
+которым письмо по рассылке уже уходило, почты заблокированных компаний, почты с ошибкой в адресе и
+государственные и муниципальные организации (школы, сады, больницы, администрации, ГУП и МУП, службы и фонды):
+им приглашение подтвердить карточку не пишем.
 """
 from __future__ import annotations
 
@@ -68,6 +70,24 @@ PER_PAGE = 50
 SKIP_PER_TICK = 20  # сколько отписавшихся можно пропустить за один запуск, прежде чем отправить письмо
 EMAIL_RE = re.compile(r"^[a-z0-9][a-z0-9._%+-]{0,63}@[a-z0-9а-яё-]+(\.[a-z0-9а-яё-]+)*\.[a-zа-яё]{2,}$")
 TOKEN_RE = re.compile(r"^(\d{1,12})\.([0-9a-f]{24})$")
+_W = r"(?<![а-яёa-z])"  # начало слова
+_E = r"(?![а-яёa-z])"   # конец слова
+# Государственные и муниципальные организации по названию: сокращения форм (ГБОУ, МБДОУ, ГУП, ФКУ...) и слова.
+PUBLIC_ABBR = (
+    "гу гуп гбу гку гау гбоу гбдоу гкоу гкдоу гоу гпоу гбпоу гбуз гбусо гбук гбудо гбну гбнудо гаук "
+    "фгу фгуп фгбу фгку фгбоу фгбну фку фкп фбу фбуз "
+    "му муп мбу мку мау мбоу мбдоу мкоу мкдоу мбук мук мбудо мбодо мбоудод мдт "
+    "цсон кцсон ифнс уфк умвд овд ужкх загс мчс мвд фнс сфр уфсин гуфсин ксп"
+)
+PUBLIC_RE = re.compile(
+    _W + "(?:" + "|".join(PUBLIC_ABBR.split()) + ")" + _E
+    + r"|администрац|министерств|комиссариат|прокуратур|департамент|муниципальн|государственн|бюджетн|казенн|казённ"
+    + r"|федеральн|контрольно-сч|пенсионн|социального\s+фонда|налогов|детск\w*\s+сад"
+    + "|" + _W + r"(?:училищ|школ|гимнази|лице[йя]|больниц|поликлиник)"
+    + r"|центр\s+занятости|вода\s+донбасса|управа" + "|" + _W + r"(?:совет|суд|фонд|управление)" + _E,
+    re.IGNORECASE,
+)
+PUBLIC_DOMAIN_RE = re.compile(r"\.(gov|mil)(\.ru)?$|\.edu\.ru$")
 
 
 class MailingError(ValueError):
@@ -113,6 +133,11 @@ def valid_email(value: str) -> bool:
 
 
 # ------------------------------------------------------------------ письмо
+
+def is_public_body(name: str, email: str = "") -> bool:
+    """Похоже на государственную или муниципальную организацию: таким рассылку не шлём."""
+    return bool(PUBLIC_RE.search(name or "")) or bool(PUBLIC_DOMAIN_RE.search((email or "").lower()))
+
 
 def fill(template: str, values: dict[str, str]) -> str:
     out = template
@@ -263,7 +288,7 @@ def audience(conn: sqlite3.Connection, days: int, now: datetime) -> tuple[list[d
     blocked = {normalize_email(r[0]) for r in conn.execute(
         "SELECT DISTINCT json_extract(v.contacts, '$.email') FROM vacancies v JOIN companies c ON c.id = v.company_id"
         " WHERE c.blocked_at IS NOT NULL AND coalesce(json_extract(v.contacts, '$.email'), '') <> ''")}
-    skipped = {"bad_email": 0, "optout": 0, "user": 0, "mailed": 0, "blocked": 0}
+    skipped = {"bad_email": 0, "optout": 0, "user": 0, "mailed": 0, "blocked": 0, "public": 0}
     seen: set[str] = set()
     out: list[dict[str, Any]] = []
     for r in rows:
@@ -272,7 +297,8 @@ def audience(conn: sqlite3.Connection, days: int, now: datetime) -> tuple[list[d
             continue
         seen.add(email)
         reason = ("bad_email" if not valid_email(email) else "optout" if email in optout else "user" if email in users
-                  else "mailed" if email in mailed else "blocked" if email in blocked else "")
+                  else "mailed" if email in mailed else "blocked" if email in blocked
+                  else "public" if is_public_body(r["company_name"], email) else "")
         if reason:
             skipped[reason] += 1
             continue
@@ -283,7 +309,7 @@ def audience(conn: sqlite3.Connection, days: int, now: datetime) -> tuple[list[d
 
 SKIP_LABELS = {
     "bad_email": "ошибка в адресе", "optout": "отписались раньше", "user": "уже есть аккаунт на сайте",
-    "mailed": "уже получали рассылку", "blocked": "заблокированная компания",
+    "mailed": "уже получали рассылку", "blocked": "заблокированная компания", "public": "госучреждение",
 }
 
 
@@ -497,7 +523,7 @@ def test_mail(conn: sqlite3.Connection, cid: int, to: str, site_url: str, secret
 
 __all__ = [
     "DEFAULT_BODY", "DEFAULT_SUBJECT", "DEFAULT_TITLE", "PLACEHOLDERS", "RCPT_STATUSES", "SITE_NAME", "SKIP_LABELS",
-    "STATUSES", "MailingError", "audience", "build", "build_mail", "counts", "create", "eta", "get", "listing", "make_token",
-    "optout", "optout_admin", "parse_token", "pause", "recipients", "send_due", "set_excluded", "start", "stop",
+    "STATUSES", "MailingError", "audience", "build", "build_mail", "counts", "create", "eta", "get", "is_public_body", "listing",
+    "make_token", "optout", "optout_admin", "parse_token", "pause", "recipients", "send_due", "set_excluded", "start", "stop",
     "test_mail", "unsubscribe", "update",
 ]

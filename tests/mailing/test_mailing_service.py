@@ -232,3 +232,37 @@ def test_worker_job_sends_through_tick(tmp_path, monkeypatch):
     built = jobs.build_mailing_jobs(db, {}, mailer=mailer, site_url=SITE)
     assert [j.name for j in built] == ["mailing"]
     assert jobs.tick(db, mailer, SECRET, SITE, NOW)["sent"] == 1 and mailer.outbox[0].to == "a@ex.test"
+
+
+@pytest.mark.parametrize("name", [
+    "ГБОУ «СШ № 18 Шахтерского М.О.»", "Гкдоу «Детский САД № 9 Г.О.Донецк»", "МБДОУ «Ясли-сад № 5»",
+    "ГУП ДНР «Почта Донбасса»", "МУП АГОД ДНР «Донецкгорсвет»", "ФКУ ИК-3 Гуфсин России", "ГБУСО ЦСОН Ленинского Района",
+    "Администрация Городского Округа Донецк", "Межрайонная ИФНС России № 4", "Управление ЗАГС ДНР",
+    "Главное Управление МЧС России", "Военный Комиссариат ДНР", "Шахтерский Муниципальный Совет", "Фгбну «Раними»",
+    "Единый Региональный ФОНД Управления МКД ДНР", "Мбоудод «Станция Юных Техников № 2»", "Республиканская больница",
+])
+def test_public_bodies_recognized(name):
+    assert service.is_public_body(name)
+
+
+@pytest.mark.parametrize("name", [
+    "ООО «ТД» Горняк", "ПАО Сбербанк", "ИП Белова Н. В", "ООО «Автошкола Лидер»", "Первый Республиканский Супермаркет",
+    "Филиал № 6 «Комсомольское Рудоуправление» ООО «ЮГМК Донецк»", "«Донбассгаз» Филиал ООО", "Мега-Рост", "Чача Пури",
+    "ООО «Мурка»", "ООО «Гуру»",
+])
+def test_business_is_not_public(name):
+    assert not service.is_public_body(name)
+
+
+def test_public_email_domain():
+    assert service.is_public_body("ООО Ромашка", "hr@minzdrav.gov.ru")
+    assert not service.is_public_body("ООО Ромашка", "hr@romashka.ru")
+
+
+def test_audience_skips_public_bodies(conn):
+    vac(conn, company(conn, "ГБДОУ «Детский сад № 4»"), "sad4@mail.ru")
+    vac(conn, company(conn, "ООО «Уют»"), "boss@uyut.test")
+    people, skipped = service.audience(conn, 60, NOW)
+    assert [p["email"] for p in people] == ["boss@uyut.test"]
+    assert skipped["public"] == 1
+    assert service.SKIP_LABELS["public"] == "госучреждение"

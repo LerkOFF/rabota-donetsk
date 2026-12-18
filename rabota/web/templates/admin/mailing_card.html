@@ -79,7 +79,7 @@
         {% if c.status == 'draft' %}
         <form method="post" action="/admin/mailing/{{ c.id }}/build">{{ csrf() }}
           <button class="btn btn--ghost btn--block" type="submit">{{ icon('users') }}{% if totals.total %}Добавить новых адресатов{% else %}Собрать адресатов{% endif %}</button></form>
-        <p class="hint">Почты из вакансий за {{ c.audience_days }} дней, у которых карточка компании без владельца. Не попадают: отписавшиеся, почты аккаунтов сайта, уже получавшие рассылку, заблокированные компании.</p>
+        <p class="hint">Почты из вакансий за {{ c.audience_days }} дней, у которых карточка компании без владельца. Не попадают: отписавшиеся, почты аккаунтов сайта, уже получавшие рассылку, заблокированные компании, государственные и муниципальные организации.</p>
         {% endif %}
         {% if c.status in ('draft', 'paused') %}
         {% if running_other %}<p class="notice notice--warn">{{ icon('warning') }}<span>Сейчас идёт рассылка <a href="/admin/mailing/{{ running_other }}">№{{ running_other }}</a>: одновременно может идти только одна.</span></p>{% endif %}
